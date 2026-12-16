@@ -1,0 +1,176 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <meta name="theme-color" content="#0f172a" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+  <title>Inspección Carretillas · RD 1215/1997 & NTP</title>
+  <link rel="manifest" href="manifest.json" />
+  <link rel="apple-touch-icon" href="assets/icon-192.png" />
+  <link rel="stylesheet" href="styles.css" />
+</head>
+<body>
+  <header>
+    <div>
+      <h1>SGA · Control Carretillas</h1>
+      <p>RD 1215/1997 · UNE 58451:2016 · NTP 713-715</p>
+    </div>
+    <span id="conn-status" class="status-pill">● En línea</span>
+  </header>
+
+  <div class="container">
+    <!-- PESTAÑA 1: INSPECCIÓN DIARIA -->
+    <div id="tab-checklist" class="tab-content active">
+      <div class="card">
+        <h2>1. Registro Diario de Turno (NTP 715)</h2>
+        <div class="grid-2">
+          <div>
+            <label for="inp-fecha">Fecha</label>
+            <input type="date" id="inp-fecha" />
+          </div>
+          <div>
+            <label for="inp-turno">Turno de Trabajo</label>
+            <select id="inp-turno">
+              <option value="Mañana">Mañana</option>
+              <option value="Tarde">Tarde</option>
+              <option value="Noche">Noche</option>
+            </select>
+          </div>
+          <div>
+            <label for="inp-maquina">ID / Matrícula Carretilla</label>
+            <input type="text" id="inp-maquina" list="flota-sugerencias" placeholder="Ej. CAR-01 Contrapesada" />
+            <datalist id="flota-sugerencias">
+              <option value="CAR-01 (Contrapesada Eléctrica)"></option>
+              <option value="CAR-02 (Contrapesada Térmica)"></option>
+              <option value="CAR-03 (Retráctil Pasillo Estrecho)"></option>
+              <option value="CAR-04 (Apilador Eléctrico)"></option>
+            </datalist>
+          </div>
+          <div>
+            <label for="inp-horas">Horómetro Inicio (h)</label>
+            <input type="number" id="inp-horas" inputmode="numeric" placeholder="Ej. 1540" />
+          </div>
+          <div>
+            <label for="inp-operador">Carretillero Autorizado</label>
+            <input type="text" id="inp-operador" placeholder="Nombre y apellidos" />
+          </div>
+          <div>
+            <label for="inp-email">Correo Encargado Almacén</label>
+            <input type="email" id="inp-email" value="carlosbarahona362@gmail.com" />
+          </div>
+        </div>
+
+        <div class="progress-bar-wrap">
+          <div id="progress-fill" class="progress-bar-fill"></div>
+        </div>
+        <div class="progress-text">
+          <span id="progress-label">0 de 20 verificados (0%)</span>
+          <span>C = Conforme | NC = No Conforme</span>
+        </div>
+
+        <div class="quick-actions">
+          <button type="button" class="btn-mini" onclick="marcarTodosConformes()">Marcar pendientes como "C"</button>
+          <button type="button" class="btn-mini" onclick="reiniciarChecklist()">Limpiar formulario</button>
+        </div>
+      </div>
+
+      <div id="critical-alert" class="alert-banner">
+        ⛔ BLOQUEO DE SEGURIDAD: Defecto de CIERRE CRÍTICO detectado.<br />
+        <span style="font-weight: 400; font-size: 0.84rem;">
+          Protocolo obligatorio: Abstenerse de arrancar, retirar llave de contacto, colocar cartel "Carretilla fuera de uso por avería" y avisar al Encargado / Mantenimiento.
+        </span>
+      </div>
+
+      <div id="checklist-container"></div>
+
+      <div class="card">
+        <h2>2. Observaciones y Firma del Operador</h2>
+        <label for="inp-obs">Anomalías detectadas / Horómetro al cierre de turno</label>
+        <textarea id="inp-obs" rows="3" placeholder="Detalle cualquier incidencia técnica o anote las horas finales al estacionar..."></textarea>
+
+        <label style="margin-top: 10px;">Firma en pantalla (Operador responsable)</label>
+        <div class="sig-box">
+          <canvas id="sig-canvas"></canvas>
+        </div>
+        <button type="button" class="btn-mini" style="margin-top: 6px; width: auto;" onclick="limpiarFirma()">Borrar firma</button>
+
+        <button type="button" class="btn-primary" onclick="guardarYEnviar()">Guardar y Enviar Informe al Encargado</button>
+      </div>
+    </div>
+
+    <!-- PESTAÑA 2: NORMAS OPERATIVAS -->
+    <div id="tab-normas" class="tab-content">
+      <div class="card norm-block">
+        <h2>Metodología de Inspección (UNE 58451:2016)</h2>
+        <p><strong>1. Inspección Estática y Visual (Motor Parado):</strong> Entorno de la máquina, chasis, mástil, horquillas, neumáticos, ausencia de fugas, protecciones FOPS/ROPS, niveles de fluidos y ajuste del asiento.</p>
+        <p><strong>2. Inspección Dinámica y Funcional (Motor en Marcha):</strong> Arranque, respuesta de dirección, freno de servicio y estacionamiento, hidráulicos de elevación/inclinación, parada de emergencia y alarmas ópticas/acústicas.</p>
+
+        <h3>Normas de Estabilidad y Maniobra (NTP 714 / 715)</h3>
+        <ul>
+          <li><strong>Posición de traslación:</strong> Horquillas a ~15 cm del suelo y mástil ligeramente inclinado hacia atrás. Prohibido circular con carga elevada.</li>
+          <li><strong>Pasillos e iluminación:</strong> Sentido único: ancho vehículo/carga + 1,00 m. Doble sentido: suma anchuras + 1,20 m. Iluminación mínima: 100 lux.</li>
+          <li><strong>Rampas y pendientes:</strong> Carga siempre hacia la parte alta (subir de frente, bajar marcha atrás). Prohibido girar o poner punto muerto.</li>
+          <li><strong>Velocidad máxima:</strong> 10 km/h en interiores; paso de peatón y claxon preventivo en cruces sin visibilidad.</li>
+          <li><strong>Entornos específicos:</strong> Térmicas en cerrados solo con O₂ entre 19,5% y 21%. Atmósferas explosivas requieren certificación ATEX (RD 400/1996).</li>
+          <li><strong>EPIs y vestimenta:</strong> Casco, calzado con puntera reforzada y suela antideslizante, chaleco reflectante. Prohibido ropa holgada, relojes, cadenas o pelo suelto.</li>
+        </ul>
+
+        <h3>Resumen de Seguridad Activa</h3>
+        <table>
+          <thead>
+            <tr>
+              <th>Fase</th>
+              <th>Peligro</th>
+              <th>Medida Preventiva</th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr><td>Aprehensión</td><td>Caída / Sobrecarga</td><td>Horquillas hasta el talón; peso ≤ placa de capacidad.</td></tr>
+            <tr><td>Elevación</td><td>Vuelco longitudinal</td><td>No inclinar adelante en altura salvo para estibar.</td></tr>
+            <tr><td>Llano</td><td>Atropello / Vuelco</td><td>Horquillas a 15 cm, cinturón abrochado, &lt;10 km/h.</td></tr>
+            <tr><td>Pendiente</td><td>Vuelco / Caída</td><td>Bajar marcha atrás; sin giros ni punto muerto.</td></tr>
+            <tr><td>Pasillos</td><td>Choque estanterías</td><td>Claxon en cruces; respetar ancho mínimo + 1 m.</td></tr>
+          </tbody>
+        </table>
+      </div>
+    </div>
+
+    <!-- PESTAÑA 3: ESTACIONAMIENTO Y CONSIGNACIÓN -->
+    <div id="tab-protocolo" class="tab-content">
+      <div class="card norm-block">
+        <h2>Protocolo de Estacionamiento y Consignación (NTP 715)</h2>
+        <ol>
+          <li><strong>Área señalizada:</strong> Aparcar solo en zonas delimitadas. Prohibido obstruir salidas de emergencia, vías de evacuación o extintores.</li>
+          <li><strong>Órganos de trabajo:</strong> Descender carro portahorquillas hasta apoyar completamente las puntas en el suelo; inclinar mástil levemente hacia adelante.</li>
+          <li><strong>Desconexión de transmisión:</strong> Mandos hidráulicos y selector de marcha en punto muerto / neutro.</li>
+          <li><strong>Inmovilización mecánica:</strong> Accionar a fondo el freno de estacionamiento (calzos en ruedas motrices si es rampa por fuerza mayor).</li>
+          <li><strong>Apagado y consignación:</strong> Parar motor o desconectar circuito eléctrico. Retirar llave de contacto o desactivar PIN de acceso.</li>
+          <li><strong>Registro preventivo:</strong> Firmar Hoja de Inspección Diaria anotando horas finales del horómetro y anomalías.</li>
+        </ol>
+      </div>
+    </div>
+
+    <!-- PESTAÑA 4: HISTORIAL -->
+    <div id="tab-historial" class="tab-content">
+      <div class="card">
+        <h2>Historial Local de Inspecciones</h2>
+        <div id="historial-list"></div>
+        <button type="button" class="btn-secondary" style="background: #0f766e;" onclick="exportarCSV()">Exportar Registro a Excel (CSV)</button>
+        <button type="button" class="btn-secondary" style="background: #b91c1c;" onclick="borrarHistorial()">Limpiar Historial Local</button>
+      </div>
+    </div>
+  </div>
+
+  <nav class="bottom-nav">
+    <button type="button" class="active" onclick="switchTab('checklist', this)">📋 Checklist</button>
+    <button type="button" onclick="switchTab('normas', this)">⚠️ Maniobra</button>
+    <button type="button" onclick="switchTab('protocolo', this)">🅿️ Cierre</button>
+    <button type="button" onclick="switchTab('historial', this)">🗂️ Historial</button>
+  </nav>
+
+  <script src="checklist-data.js"></script>
+  <script src="app.js"></script>
+</body>
+</html>
